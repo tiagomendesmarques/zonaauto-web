@@ -116,14 +116,15 @@
     $('#price-out').textContent = eur(p);
     $('#r-price').textContent = eur(p);
     $('#r-state').textContent = eur(s.ref);
+    $('#r-vat').textContent = eur(s.vat);
     $('#r-you').textContent = eur(s.pays);
     $('#r-month').textContent = `~${eur(s.monthly)}`;
-    $('#bar-state').style.width = `${(s.ref / p) * 100}%`;
+    $('#bar-state').style.width = `${((p - s.pays) / p) * 100}%`;
     $('#bar-you').style.width = `${(s.pays / p) * 100}%`;
-    const capNote = abate ? 'até 16.000 € porque entregas um carro para abate' : 'até 15.000 €';
-    $('#r-range').textContent = s.lo === s.hi
-      ? `Com este preço recebes o apoio máximo (${capNote}).`
-      : `Contámos com 80%. Conforme o teu rendimento, o Estado pode pagar entre ${eur(s.lo)} e ${eur(s.hi)}, e tu entre ${eur(s.paysMin)} e ${eur(s.paysMax)}. O apoio vai ${capNote}.`;
+    const max = abate ? '16.000 €, porque entregas um carro para abate' : '15.000 €';
+    $('#r-range').textContent = s.capped
+      ? `Com este preço o apoio chega ao máximo (${max}). O IVA não é pago por ti.`
+      : `Contámos com 80% do preço sem IVA, até ${max}. O IVA não é pago por ti.`;
     $$('#price-chips .chip').forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.p) === p)));
     // O botão do WhatsApp leva sempre a simulação atual (passa pelo /whatsapp/ do site, que conta o clique)
     $('#wa').href = `/whatsapp/?t=${encodeURIComponent(buildMessage(state.contact || {}))}`;
@@ -151,7 +152,7 @@
     );
     if (v.kind !== 'no') {
       const s = simulate(state.price, state.abate === 'sim');
-      lines.push(`Carro de ${eur(state.price)}: apoio ~${eur(s.ref)}, fico a pagar ~${eur(s.pays)}`);
+      lines.push(`Carro de ${eur(state.price)}: apoio ~${eur(s.ref)}, sem IVA, fico a pagar ~${eur(s.pays)}`);
       lines.push(`Com crédito: ~${eur(s.monthly)}/mês em ${RULES.creditMonths} meses (valor indicativo)`);
     }
     lines.push('', 'Aceito ser contactado pela Zona Auto.');

@@ -1,6 +1,6 @@
 <%- include('partials/header', {
   title: 'Apoio para carro elétrico 2027: simulador',
-  description: 'O Estado pode pagar até 15.000 € de um carro elétrico a famílias com pouco dinheiro. Responde a 5 perguntas e vê se tens direito e quanto ficas a pagar.',
+  description: 'O Estado pode pagar até 15.000 € de um carro elétrico a famílias com pouco dinheiro, e não pagas IVA. Responde a 5 perguntas e vê se tens direito e quanto ficas a pagar.',
   extraCss: ['apoio-eletrico.css'],
 }) %>
 <div class="apoio">
@@ -8,7 +8,7 @@
   <div class="apoio-wrap">
     <span class="apoio-wordmark">elétrico<b>com</b>apoio</span>
     <span class="eyebrow"><span class="apoio-dot"></span>Novo apoio do Estado · 2027</span>
-    <h1>O Estado pode pagar até <em>15.000 €</em> do teu carro elétrico.</h1>
+    <h1>O Estado pode pagar até <em>15.000 €</em> do teu carro elétrico, e não pagas IVA.</h1>
     <p class="lead">Responde a 5 perguntas simples, deixa o teu contacto e vê quanto ficas a pagar. Demora 2 minutos e não pedimos documentos.</p>
   </div>
 </section>
@@ -22,7 +22,7 @@
         <div class="facts">
           <div class="fact">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
-            <div><b>Até 15.000 € de apoio</b><span>Mais 1.000 € se entregares um carro velho para abate.</span></div>
+            <div><b>Até 15.000 € de apoio e sem IVA</b><span>O Estado paga 80% do preço sem IVA e tu não pagas o IVA. Mais 1.000 € se entregares um carro velho para abate.</span></div>
           </div>
           <div class="fact">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-6h9L18 17M7 17v2M17 17v2M8 11l1-3h6l1 3"/></svg></div>
@@ -39,6 +39,7 @@
           <div class="split">
             <div class="row"><span class="k">Carro elétrico de</span><span class="v num"><%= eur(exemplo.price) %></span></div>
             <div class="row state"><span class="k">O Estado paga cerca de</span><span class="v num"><%= eur(exemplo.ref) %></span></div>
+            <div class="row state"><span class="k">IVA, que não pagas</span><span class="v num"><%= eur(exemplo.vat) %></span></div>
             <div class="row you"><span class="k">Tu pagas</span><span class="v num"><%= eur(exemplo.pays) %></span></div>
             <div class="monthly"><span class="k">Ou, com crédito</span><span class="v num">~<%= eur(exemplo.monthly) %><small>/mês</small></span></div>
           </div>
@@ -188,19 +189,20 @@
               <button class="chip" type="button" data-p="25000" aria-pressed="false">25.000 €</button>
               <button class="chip" type="button" data-p="30000" aria-pressed="false">30.000 €</button>
             </div>
-            <p class="hint" id="price-hint">Preço final no stand, já com IVA. O carro pode custar no máximo 37.500 €, com IVA incluído.</p>
+            <p class="hint" id="price-hint">Preço do carro no stand, com IVA. O carro pode custar no máximo 37.500 €, com IVA incluído; o IVA não é pago por ti.</p>
           </div>
 
           <div class="split" aria-label="Contas">
             <div class="row"><span class="k">Preço do carro</span><span class="v num" id="r-price"></span></div>
             <div class="row state"><span class="k">O Estado paga cerca de</span><span class="v num" id="r-state"></span></div>
+            <div class="row state"><span class="k">IVA, que não pagas</span><span class="v num" id="r-vat"></span></div>
             <div class="row you"><span class="k">Tu pagas</span><span class="v num" id="r-you"></span></div>
             <div class="monthly">
               <span class="k">Ou, com crédito, cerca de<small>em <%= rules.creditMonths %> meses, sem entrada</small></span>
               <span class="v num"><span id="r-month"></span><small>/mês</small></span>
             </div>
             <div class="parts" aria-hidden="true"><span class="s" id="bar-state"></span><span class="y" id="bar-you"></span></div>
-            <div class="legend"><span><i class="l-state"></i>Estado</span><span><i class="l-you"></i>Tu</span></div>
+            <div class="legend"><span><i class="l-state"></i>Estado (apoio e IVA)</span><span><i class="l-you"></i>Tu</span></div>
             <p class="hint" id="r-range"></p>
             <p class="hint credit-note">Prestação indicativa, calculada com uma TAEG de referência de <%= String(rules.creditRate * 100).replace('.', ',') %>% a <%= rules.creditMonths %> meses. Não é uma proposta de crédito: a taxa, o prazo e a prestação finais dependem da análise e aprovação da entidade financeira e podem ser diferentes.</p>
           </div>
@@ -233,7 +235,7 @@
       </div>
     </section>
 
-    <p class="apoio-note">Contas feitas com o que o Ministério do Ambiente e Energia anunciou a 3 de novembro de 2026: carros até 37.500 € com IVA incluído; apoio de 70% a 90% do preço sem IVA, até 15.000 € (16.000 € com abate). Limite de rendimento líquido de 11.572 € por ano por adulto equivalente.</p>
+    <p class="apoio-note">Contas feitas com o que o Ministério do Ambiente e Energia anunciou a 3 e a 12 de novembro de 2026: carros até 37.500 € com IVA incluído; apoio de 80% do preço sem IVA, até 15.000 € (16.000 € com abate); isenção de IVA para as famílias abrangidas. Limite de rendimento líquido de 11.572 € por ano por adulto equivalente.</p>
   </div>
 </div>
 </div>

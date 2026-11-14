@@ -11,9 +11,11 @@
     wFirst: 1, wOther14: 0.5, wChild: 0.3, // escala da OCDE modificada (pessoas com 14+ anos / crianças)
     monthsPerYear: 14,     // ordenados e pensões com subsídios de férias e de Natal
     nearMargin: 1.10,      // até 10% acima do limite: "perto do limite"
-    pctRef: 0.80, pctMin: 0.70, pctMax: 0.90,
+    pct: 0.80,             // percentagem do preço sem IVA (as notícias falaram de 70% a 90%; fica 80%)
     cap: 15000, abateBonus: 1000,
     vat: 1.23,
+    // Isenção de IVA para estas famílias, anunciada pela ministra a 12/11/2026 (o IVA é pago por outra fonte do Estado)
+    vatExempt: true,
     minPrice: 5000, maxPrice: 37500,
     maxPeople: 10,
     // Prestação indicativa do crédito para o resto: 120 meses, sem entrada, com uma TAEG de referência.
@@ -37,13 +39,15 @@
     return Math.min(Math.round((price / RULES.vat) * pct), cap);
   }
 
-  // Apoio de referência (80%), intervalo de 70% a 90% e o que fica para pagar.
+  // Contas de um carro (preço com IVA): apoio de 80% do preço sem IVA até ao teto; se a família estiver isenta
+  // de IVA, paga só o preço sem IVA menos o apoio.
   function simulate(price, abate) {
-    const ref = support(price, RULES.pctRef, abate);
-    const lo = support(price, RULES.pctMin, abate);
-    const hi = support(price, RULES.pctMax, abate);
-    const pays = price - ref;
-    return { price, ref, lo, hi, pays, paysMin: price - hi, paysMax: price - lo, monthly: Math.round(monthlyPayment(pays)) };
+    const base = Math.round(price / RULES.vat);
+    const vat = price - base;
+    const ref = support(price, RULES.pct, abate);
+    const pays = (RULES.vatExempt ? base : price) - ref;
+    const capped = ref === RULES.cap + (abate ? RULES.abateBonus : 0);
+    return { price, base, vat, ref, pays, capped, monthly: Math.round(monthlyPayment(pays)) };
   }
 
   // Prestação mensal (sistema francês, prestações iguais) para pagar `amount` em creditMonths meses.

@@ -15,17 +15,19 @@ test('limite anual da casa (escala da OCDE modificada)', () => {
   }
 });
 
-test('contas do apoio: 80%, intervalo 70–90% e tetos', () => {
+test('contas do apoio: 80% do preço sem IVA, tetos e isenção de IVA', () => {
   const casos = [
-    // preço, abate, apoio 80%, paga, 70%, 90%
-    [15000, false, 9756, 5244, 8537, 10976],
-    [20000, false, 13008, 6992, 11382, 14634],
-    [25000, true, 16000, 9000, 14228, 16000],
-    [37500, false, 15000, 22500, 15000, 15000],
+    // preço com IVA, abate, sem IVA, IVA, apoio, tu pagas (sem IVA), no teto?
+    [15000, false, 12195, 2805, 9756, 2439, false],
+    [20000, false, 16260, 3740, 13008, 3252, false],
+    [25000, false, 20325, 4675, 15000, 5325, true],
+    [25000, true, 20325, 4675, 16000, 4325, true],
+    [37500, false, 30488, 7012, 15000, 15488, true],
   ];
-  for (const [price, abate, ref, pays, lo, hi] of casos) {
+  for (const [price, abate, base, vat, ref, pays, capped] of casos) {
     const s = simulate(price, abate);
-    assert.deepEqual([s.ref, s.pays, s.lo, s.hi], [ref, pays, lo, hi], `carro de ${price} €`);
+    assert.deepEqual([s.base, s.vat, s.ref, s.pays, s.capped], [base, vat, ref, pays, capped], `carro de ${price} €`);
+    assert.equal(s.base + s.vat, price);
   }
   assert.equal(support(20000, 0.8, false), 13008);
 });
@@ -86,6 +88,7 @@ test('prestação indicativa do crédito (120 meses, TAEG de referência)', () =
   assert.equal(monthlyPayment(0), 0);
   // o total pago em prestações é maior do que o valor em falta (há juros)
   assert.ok(monthlyPayment(10000) * 120 > 10000);
-  assert.equal(simulate(20000, false).monthly, 96);
-  assert.equal(simulate(37500, false).monthly, 310);
+  // 3.252 € (carro de 20.000 €, sem IVA) ≈ 45 €/mês; 15.488 € (37.500 €) ≈ 213 €/mês
+  assert.equal(simulate(20000, false).monthly, 45);
+  assert.equal(simulate(37500, false).monthly, 213);
 });
