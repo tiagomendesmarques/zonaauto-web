@@ -100,11 +100,11 @@
       $('#verdict-text').textContent += ' Se descobrires que tens Tarifa Social na luz, já tens direito.';
     }
     $('#calc').hidden = v.kind === 'no';
-    $('#lead-title').textContent = v.kind === 'no' ? 'Queres saber que carros consegues comprar?' : 'Queres ajuda a escolher o carro?';
+    $('#lead-title').textContent = 'Recebemos a tua simulação.';
+    const resumo = state.resumoEnviado ? 'Enviámos-te um resumo por email. ' : '';
     $('#lead-text').textContent = v.kind === 'no'
-      ? 'Fala connosco pelo WhatsApp sobre outros apoios e carros dentro do teu orçamento. A tua simulação já vai escrita.'
-      : 'Manda-nos a tua simulação pelo WhatsApp. Já vai escrita, só tens de carregar em enviar.';
-    $('#wa-hint').textContent = '';
+      ? `${resumo}Vamos contactar-te para falar de outros apoios e de carros dentro do teu orçamento.`
+      : `${resumo}Vamos contactar-te em breve para te ajudar a escolher o carro.`;
     renderCalc();
     show('#s-result');
   }
@@ -126,8 +126,9 @@
       ? `Com este preço o apoio chega ao máximo (${max}). O IVA não é pago por ti.`
       : `Contámos com 80% do preço sem IVA, até ${max}. O IVA não é pago por ti.`;
     $$('#price-chips .chip').forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.p) === p)));
-    // O botão do WhatsApp leva sempre a simulação atual (passa pelo /whatsapp/ do site, que conta o clique)
-    $('#wa').href = `/whatsapp/?t=${encodeURIComponent(buildMessage(state.contact || {}))}`;
+    // O botão de email leva sempre a simulação atual, já escrita
+    const mailto = $('#mail').textContent.trim();
+    $('#mail-btn').href = `mailto:${mailto}?subject=${encodeURIComponent('Simulação do apoio para carro elétrico')}&body=${encodeURIComponent(buildMessage(state.contact || {}))}`;
   }
   $('#price').addEventListener('input', (e) => { state.price = Number(e.target.value); renderCalc(); });
   $('#price-chips').addEventListener('click', (e) => {
@@ -170,7 +171,7 @@
     };
     try {
       const res = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (res.ok) return { ok: true };
+      if (res.ok) { const data = await res.json().catch(() => ({})); return { ok: true, resumoEnviado: Boolean(data.resumoEnviado) }; }
       const data = await res.json().catch(() => ({}));
       return { ok: false, status: res.status, error: data.error };
     } catch {
@@ -205,20 +206,18 @@
     btn.disabled = false;
     if (!saved.ok) {
       err.textContent = saved.status === 400 && saved.error ? 'Confirma os teus dados e tenta outra vez.'
-        : saved.status === 429 ? 'Já fizeste muitas simulações. Tenta daqui a uma hora ou fala connosco pelo WhatsApp.'
+        : saved.status === 429 ? 'Já fizeste muitas simulações. Tenta daqui a uma hora ou escreve-nos por email.'
         : 'Não conseguimos guardar os teus dados. Tenta outra vez.';
       err.hidden = false;
       $('#lead-submit-text').textContent = 'Tentar outra vez';
       return;
     }
     $('#lead-submit-text').textContent = 'Ver o meu resultado';
+    state.resumoEnviado = saved.resumoEnviado;
     window.dataLayer.push({ event: 'lead_simulador', contacto_local: 'simulador_apoio_eletrico', resultado: verdict().kind });
     showResult();
   });
 
-  $('#wa').addEventListener('click', () => {
-    $('#wa-hint').textContent = 'Se o WhatsApp não abriu, escreve-nos para o email abaixo.';
-  });
 
   $('#copy-mail').addEventListener('click', async () => {
     const btn = $('#copy-mail');

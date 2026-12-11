@@ -1,0 +1,13 @@
+<header class="g-top">
+  <div class="g-wrap g-top-inner">
+    <a href="/gestao/" class="g-brand"><img src="/static/img/logo-branco.webp" alt="zonaauto.pt" width="120" height="36"><span>Gestão</span></a>
+    <form method="post" action="/gestao/sair" class="g-user">
+      <span><%= admin.email %></span>
+      <button class="btn btn-outline-light" type="submit">Sair</button>
+    </form>
+  </div>
+  <nav class="g-wrap g-tabs" aria-label="Secções">
+    <a href="/gestao/" <%- tab === 'simulacoes' ? 'aria-current="page"' : '' %>>Simulações</a>
+    <a href="/gestao/mensagens/" <%- tab === 'mensagens' ? 'aria-current="page"' : '' %>>Mensagens</a>
+  </nav>
+</header>

@@ -212,16 +212,16 @@
 
         <div id="talk" class="stack-sm">
           <div class="stack-xs">
-            <h2 class="q" id="lead-title">Queres ajuda a escolher o carro?</h2>
-            <p class="help" id="lead-text">Manda-nos a tua simulação pelo WhatsApp. Já vai escrita, só tens de carregar em enviar.</p>
+            <h2 class="q" id="lead-title">Recebemos a tua simulação.</h2>
+            <p class="help" id="lead-text">Enviámos-te um resumo por email e vamos contactar-te em breve para te ajudar a escolher o carro.</p>
           </div>
-          <a class="btn btn-wa btn-block" id="wa" data-wa="simulador_apoio_eletrico" href="/whatsapp/" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg>
-            Falar pelo WhatsApp
+          <a class="btn btn-primary btn-block" id="mail-btn" data-email="simulador_apoio_eletrico" href="mailto:<%= stand.email %>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>
+            Escrever-nos por email
           </a>
-          <p class="hint" id="wa-hint"></p>
+          <p class="hint" id="mail-hint">O email já vai com a tua simulação. Podes acrescentar o carro que procuras ou a melhor hora para te contactarmos.</p>
           <div class="contact-alt">
-            <span>Preferes email? Escreve para</span>
+            <span>Se o email não abrir, escreve para</span>
             <span><span class="copy" id="mail"><%= stand.email %></span> <button class="copy-btn" type="button" id="copy-mail">Copiar</button></span>
           </div>
         </div>
@@ -239,4 +239,4 @@
   </div>
 </div>
 </div>
-<%- include('partials/footer', { extraJs: ['apoio-eletrico-regras.js', 'apoio-eletrico.js'], waText: 'Olá! Queria saber mais sobre o apoio para comprar carro elétrico.' }) %>
+<%- include('partials/footer', { extraJs: ['apoio-eletrico-regras.js', 'apoio-eletrico.js'], noWa: true }) %>

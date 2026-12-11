@@ -5,12 +5,13 @@ const express = require('express');
 const { z } = require('zod');
 const config = require('./config');
 const db = require('./blog/db');
+const mail = require('./mail');
 const { verdict, simulate, RULES } = require('../public/js/apoio-eletrico-regras');
 
 const ORIGEM = 'simulador-apoio-eletrico';
 // Texto do quadrado de consentimento, tal como aparece na página. Fica guardado com cada contacto (prova RGPD).
 const CONSENTIMENTO =
-  'Aceito que a Zona Auto guarde estes dados e me contacte por telefone, WhatsApp ou email sobre este apoio e carros elétricos.';
+  'Aceito que a Zona Auto guarde estes dados, me envie um resumo da simulação por email e me contacte por telefone ou email sobre este apoio e carros elétricos.';
 const LIMITE_IP = { pedidos: 10, segundos: 3600 };
 const LIMITE_TOTAL = { pedidos: 500, segundos: 3600 };
 
@@ -61,6 +62,62 @@ function buildLead(input, now = new Date()) {
   };
 }
 
+// ---------- emails ----------
+const nf = new Intl.NumberFormat('pt-PT', { useGrouping: 'always' });
+const eur = (n) => `${nf.format(Math.round(n)).replace(/\s/g, '.')} €`;
+const RESULTADO = { ok: 'Deve ter direito', warn: 'Perto do limite', no: 'Acima do limite' };
+const LABEL = {
+  tarifaSocial: { sim: 'Sim', nao: 'Não', naosei: 'Não sabe' },
+  abate: { sim: 'Sim', nao: 'Não' },
+  pagamento: { prestacoes: 'Às prestações', pronto: 'Tudo de uma vez', naosei: 'Ainda não sabe' },
+};
+const SIMULADOR = `${config.siteUrl}/apoio-eletrico-simulador-2027/`;
+const casa = (l) => `${l.pessoas14mais} com 14+ anos, ${l.criancas} ${l.criancas === 1 ? 'criança' : 'crianças'}`;
+
+// Aviso ao stand e resumo para a pessoa. Nunca lança erro; devolve { stand, pessoa } (true = enviado).
+async function notifyLead(lead, { timeoutMs = 8000 } = {}) {
+  if (!mail.configured()) return { stand: false, pessoa: false };
+  const ex = simulate(20000, lead.abate === 'sim');
+  const jobs = [
+    mail.send({
+      subject: `Nova simulação do apoio elétrico: ${lead.nome} (${RESULTADO[lead.resultado]})`,
+      replyTo: lead.email,
+      title: 'Nova simulação do apoio para carro elétrico',
+      intro: 'Uma pessoa fez a simulação no site e deixou o contacto. Para responder por email, basta carregar em "Responder".',
+      rows: [
+        ['Nome', lead.nome], ['Telemóvel', lead.telemovel], ['Email', lead.email], ['Resultado', RESULTADO[lead.resultado]],
+        ['Tarifa Social', LABEL.tarifaSocial[lead.tarifaSocial]], ['Em casa', casa(lead)],
+        ['Rendimento da casa', `${eur(lead.rendimentoMensal)} por mês`], ['Limite da casa', `${eur(lead.limiteAnual)} por ano`],
+        ['Carro para abate', LABEL.abate[lead.abate]], ['Pagamento do resto', LABEL.pagamento[lead.pagamento]],
+      ],
+      link: { url: `${config.siteUrl}/gestao/`, label: 'Ver na área de gestão' },
+    }),
+    mail.send({
+      to: lead.email,
+      subject: 'A tua simulação do apoio para carro elétrico',
+      title: 'A tua simulação do apoio para carro elétrico',
+      intro: `Olá ${lead.nome}, obrigado por usares o simulador da ${config.stand.name}. Aqui fica o resumo das tuas respostas.`,
+      rows: [
+        ['Resultado', RESULTADO[lead.resultado]], ['Tarifa Social', LABEL.tarifaSocial[lead.tarifaSocial]], ['Em casa', casa(lead)],
+        ['Rendimento da casa', `${eur(lead.rendimentoMensal)} por mês`],
+        ...(lead.resultado !== 'no' ? [['Exemplo: carro de 20.000 €', `o Estado paga cerca de ${eur(ex.ref)}, não pagas o IVA (${eur(ex.vat)}) e ficas a pagar cerca de ${eur(ex.pays)}, ou ~${eur(ex.monthly)}/mês com crédito a ${RULES.creditMonths} meses (valor indicativo)`]] : []),
+      ],
+      outro: `${lead.resultado === 'no'
+        ? 'Pelas tuas respostas, este apoio parece não ser para ti, mas há outros apoios e carros a bons preços no nosso stand.'
+        : 'Vamos contactar-te em breve para te ajudar a escolher o carro.'} Se quiseres, responde a este email.\n\nIsto é uma estimativa, não é uma aprovação: o apoio ainda depende da aprovação final e das regras oficiais, e as candidaturas devem abrir em 2027.`,
+      link: { url: SIMULADOR, label: 'Voltar ao simulador' },
+    }),
+  ];
+  const timeout = new Promise((resolve) => setTimeout(() => resolve('timeout'), timeoutMs));
+  const settled = await Promise.race([Promise.allSettled(jobs), timeout]);
+  if (settled === 'timeout') {
+    console.warn('[leads] o envio dos emails demorou mais de', timeoutMs, 'ms');
+    return { stand: false, pessoa: false };
+  }
+  settled.forEach((r, i) => { if (r.status === 'rejected') console.error(`[leads] email ${i ? 'para a pessoa' : 'para o stand'} falhou:`, r.reason?.message); });
+  return { stand: settled[0].status === 'fulfilled', pessoa: settled[1].status === 'fulfilled' };
+}
+
 const ipKey = (ip) => crypto.createHash('sha256').update(String(ip || '')).digest('hex').slice(0, 16);
 
 const router = express.Router();
@@ -83,8 +140,12 @@ router.post('/', express.json({ limit: '16kb' }), async (req, res) => {
     const okIp = await db.guarded(() => db.rateLimit(`leads-${ipKey(req.ip)}`, LIMITE_IP.pedidos, LIMITE_IP.segundos));
     const okTotal = okIp && await db.guarded(() => db.rateLimit('leads-total', LIMITE_TOTAL.pedidos, LIMITE_TOTAL.segundos));
     if (!okIp || !okTotal) return res.status(429).json({ error: 'Demasiados pedidos. Tenta daqui a uma hora.' });
-    const ref = await db.guarded(() => db.firestore().collection('leads').add(buildLead(parsed.data)));
-    res.status(201).json({ ok: true, id: ref.id });
+    const lead = buildLead(parsed.data);
+    const ref = await db.guarded(() => db.firestore().collection('leads').add(lead));
+    // Emails: aviso ao stand e resumo para a pessoa (se falharem, o contacto já está guardado)
+    const emails = await notifyLead(lead);
+    ref.update({ emails }).catch(() => {});
+    res.status(201).json({ ok: true, id: ref.id, resumoEnviado: emails.pessoa });
   } catch (err) {
     console.error('[leads] não foi possível gravar:', err.message);
     res.status(503).json({ error: 'Não conseguimos guardar os teus dados. Tenta outra vez.' });
@@ -97,4 +158,4 @@ router.use((err, req, res, next) => {
   next(err);
 });
 
-module.exports = { router, leadFields, buildLead, CONSENTIMENTO, ORIGEM };
+module.exports = { router, leadFields, buildLead, notifyLead, CONSENTIMENTO, ORIGEM };

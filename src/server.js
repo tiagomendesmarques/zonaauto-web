@@ -8,6 +8,7 @@ const blog = require('./blog/routes');
 const media = require('./blog/media');
 const leads = require('./leads');
 const admin = require('./admin');
+const mensagens = require('./mensagens');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -199,7 +200,7 @@ app.get(['/listings/:slug', '/viaturas/:slug'], wrap(async (req, res) => {
 app.get(['/contact-us', '/contact'], (req, res) => res.redirect(301, '/contactos/'));
 
 app.get('/importacao', (req, res) => res.render('importacao', { page: 'importacao', missing: false, form: {} }));
-app.get('/contactos', (req, res) => res.render('contactos', { page: 'contactos', missing: false, form: {} }));
+app.get('/contactos', (req, res) => res.render('contactos', { page: 'contactos', form: {}, status: req.query.enviado === '1' ? 'enviado' : null }));
 const apoioRegras = require('../public/js/apoio-eletrico-regras');
 const eurPt = (n) => `${nf.format(Math.round(n)).replace(/\s/g, '.')} €`;
 // O simulador mudou de endereço; o antigo continua a funcionar (301)
@@ -220,13 +221,20 @@ app.get('/whatsapp', (req, res) => {
   res.redirect(302, waUrl(String(req.query.t || '').slice(0, 1500)));
 });
 
-// Formulários: o pedido segue pelo WhatsApp do stand, com a mensagem já escrita.
+// Contactos: a mensagem é guardada e enviada por email ao stand (sem WhatsApp). Ver src/mensagens.js.
+app.post('/contactos', wrap(async (req, res) => {
+  const { form, error } = mensagens.parse(req.body);
+  if (error) return res.status(400).render('contactos', { page: 'contactos', form, status: error });
+  // Campo escondido preenchido = bot: responde como se tivesse corrido bem
+  if (form.website) return res.redirect(303, '/contactos/?enviado=1');
+  const r = await mensagens.receive(form, req.ip);
+  if (r.limited) return res.status(429).render('contactos', { page: 'contactos', form, status: 'limite' });
+  if (!r.ok) return res.status(503).render('contactos', { page: 'contactos', form, status: 'falhou' });
+  res.redirect(303, '/contactos/?enviado=1');
+}));
+
+// Importação: o pedido segue pelo WhatsApp do stand, com a mensagem já escrita.
 const FORMS = {
-  contactos: {
-    title: 'Contacto pelo site',
-    fields: [['nome', 'Nome'], ['telemovel', 'Telemóvel'], ['email', 'Email'], ['mensagem', 'Mensagem']],
-    required: ['nome', 'mensagem'],
-  },
   importacao: {
     title: 'Pedido de importação',
     fields: [['nome', 'Nome'], ['telemovel', 'Telemóvel'], ['email', 'Email'], ['anuncio', 'Anúncio em vista'], ['prazo', 'Quando quer avançar'], ['detalhes', 'Detalhes']],

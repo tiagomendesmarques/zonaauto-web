@@ -59,3 +59,11 @@
 @media (max-width: 600px) { .g-edit { grid-template-columns: minmax(0, 1fr); } }
 .g-delete { margin: 0; }
 .g-delete button { padding: 0; border: 0; background: none; color: #b3261e; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+
+/* separadores (Simulações / Mensagens) */
+.g-tabs { display: flex; gap: 4px; padding-bottom: 0; }
+.g-tabs a { padding: 10px 14px; color: rgba(255, 255, 255, .72); text-decoration: none; font-weight: 600; font-size: 15px; border-bottom: 2px solid transparent; }
+.g-tabs a[aria-current="page"] { color: #fff; border-bottom-color: var(--lilac); }
+.g-stats.g-stats-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
+@media (max-width: 760px) { .g-stats.g-stats-2 a:first-child { grid-column: auto; } }
+.g-message { margin: 0; padding: 14px 16px; border-radius: var(--r); background: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.55; }

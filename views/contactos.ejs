@@ -1,4 +1,4 @@
-<%- include('partials/header', { title: 'Contactos', description: `Fala connosco por WhatsApp, telefone ou email. ${stand.street}, ${stand.city}.` }) %>
+<%- include('partials/header', { title: 'Contactos', description: `Fala connosco por email ou telefone. ${stand.street}, ${stand.city}.` }) %>
 <section class="page-head on-dark">
   <img src="/static/img/hero-contactos.webp" alt="" style="object-position:center 35%">
   <div class="wrap">
@@ -10,21 +10,35 @@
 <section class="section" style="padding-top:48px">
   <div class="wrap">
     <div class="form-layout">
-      <form class="form-card" data-wa="formulario_contactos" method="post" action="/contactos/" target="_blank">
-        <div><h2>Envia-nos uma mensagem</h2><p class="lead" style="font-size:16px;margin-top:8px">A mensagem abre no WhatsApp, já escrita, e respondemos no próprio dia.</p></div>
-        <%- include('partials/form-alert') %>
+      <form class="form-card" id="form-contactos" method="post" action="/contactos/">
+        <div><h2>Envia-nos uma mensagem</h2><p class="lead" style="font-size:16px;margin-top:8px">Recebemos a tua mensagem por email e respondemos no próprio dia.</p></div>
+        <% if (status === 'enviado') { %>
+          <div class="alert ok" role="status">Mensagem enviada. Obrigado! Vamos responder-te em breve por email ou telefone.</div>
+          <script>window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'formulario_enviado', contacto_local: 'formulario_contactos' });</script>
+        <% } else if (status === 'campos') { %>
+          <div class="alert warn" role="alert">Preenche o nome e a mensagem.</div>
+        <% } else if (status === 'contacto') { %>
+          <div class="alert warn" role="alert">Deixa o teu email ou telemóvel, para te podermos responder.</div>
+        <% } else if (status === 'email') { %>
+          <div class="alert warn" role="alert">Confirma o email e o telemóvel: um deles não parece estar certo.</div>
+        <% } else if (status === 'limite') { %>
+          <div class="alert warn" role="alert">Já enviaste várias mensagens. Tenta daqui a uma hora ou escreve-nos para <a href="mailto:<%= stand.email %>"><%= stand.email %></a>.</div>
+        <% } else if (status === 'falhou') { %>
+          <div class="alert warn" role="alert">Não conseguimos enviar a mensagem. Tenta outra vez ou escreve-nos para <a href="mailto:<%= stand.email %>"><%= stand.email %></a>.</div>
+        <% } %>
         <div class="form-grid">
           <div class="input"><label for="c-nome">Nome *</label><input id="c-nome" name="nome" required autocomplete="name" value="<%= form.nome || '' %>"></div>
-          <div class="input"><label for="c-tel">Telemóvel</label><input id="c-tel" name="telemovel" type="tel" autocomplete="tel" value="<%= form.telemovel || '' %>"></div>
-          <div class="input full"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" value="<%= form.email || '' %>"></div>
-          <div class="input full"><label for="c-msg">Mensagem *</label><textarea id="c-msg" name="mensagem" required placeholder="Em que podemos ajudar?"><%= form.mensagem || '' %></textarea></div>
+          <div class="input"><label for="c-tel">Telemóvel <small>(ou email)</small></label><input id="c-tel" name="telemovel" type="tel" autocomplete="tel" value="<%= form.telemovel || '' %>"></div>
+          <div class="input full"><label for="c-email">Email <small>(ou telemóvel)</small></label><input id="c-email" name="email" type="email" autocomplete="email" value="<%= form.email || '' %>"></div>
+          <div class="input full"><label for="c-msg">Mensagem *</label><textarea id="c-msg" name="mensagem" required maxlength="4000" placeholder="Em que podemos ajudar?"><%= form.mensagem || '' %></textarea></div>
+          <div class="hp" aria-hidden="true"><label for="c-website">Não preencher</label><input id="c-website" name="website" tabindex="-1" autocomplete="off"></div>
         </div>
-        <button class="btn btn-wa" type="submit" style="justify-self:start"><svg><use href="#i-wa"/></svg>Enviar por WhatsApp</button>
+        <button class="btn btn-primary" type="submit" style="justify-self:start"><svg><use href="#i-mail"/></svg>Enviar mensagem</button>
         <p class="form-note">Ao enviar aceitas a nossa <a href="/politica-de-privacidade/">política de privacidade</a>.</p>
       </form>
-      <%- include('partials/contact-card') %>
+      <%- include('partials/contact-card', { noWa: true }) %>
     </div>
     <div class="map"><iframe src="<%= mapsEmbed %>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa: <%= stand.street %>"></iframe></div>
   </div>
 </section>
-<%- include('partials/footer') %>
+<%- include('partials/footer', { noWa: true }) %>

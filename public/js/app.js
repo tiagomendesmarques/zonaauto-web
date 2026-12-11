@@ -2,7 +2,8 @@
 // Todos os botões de WhatsApp enviam o evento "whatsapp_click", seja qual for o texto do botão:
 //   contacto_local  onde foi o clique (botao_flutuante, viatura_informacoes, formulario_importacao, …)
 //   viatura, valor  na página de uma viatura: nome e preço
-// Os cliques no telefone enviam "telefone_click".
+// Os cliques no telefone enviam "telefone_click" e os links de email "email_click".
+// O formulário de contactos, depois de enviado, envia "formulario_enviado"; o simulador envia "lead_simulador".
 window.dataLayer = window.dataLayer || [];
 const contactEvent = (event, local) => {
   const data = { event, contacto_local: local };
@@ -26,6 +27,8 @@ function revealPhones() {
 document.addEventListener('click', (e) => {
   const wa = e.target.closest('a[href^="/whatsapp/"]');
   if (wa) return contactEvent('whatsapp_click', wa.dataset.wa || 'outro');
+  const mail = e.target.closest('a[href^="mailto:"]');
+  if (mail) return contactEvent('email_click', mail.dataset.email || 'outro');
   const phone = e.target.closest('.js-phone');
   if (phone && !phone.dataset.shown) {
     e.preventDefault();

@@ -220,4 +220,56 @@ router.post('/contactos/:id/apagar', requireAdmin, async (req, res, next) => {
   }
 });
 
+// ---------- mensagens do formulário de contactos ----------
+const msgCol = () => db.firestore().collection('mensagens');
+const MSG_ESTADOS = [['novo', 'Por responder'], ['respondido', 'Respondido'], ['arquivado', 'Arquivado']];
+async function listMensagens() {
+  const snap = await db.guarded(() => msgCol().orderBy('criadoEm', 'desc').limit(1000).get());
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return { ...data, id: d.id, criadoEm: data.criadoEm?.toDate ? data.criadoEm.toDate() : data.criadoEm, estado: data.estado || 'novo' };
+  });
+}
+const backMsg = (req, ok) => {
+  let estado = '';
+  try { estado = new URL(req.get('referer')).searchParams.get('estado') || ''; } catch { /* sem filtro */ }
+  return `/gestao/mensagens/?${new URLSearchParams({ ...(estado ? { estado } : {}), ok })}`;
+};
+
+router.get('/mensagens', requireAdmin, async (req, res, next) => {
+  try {
+    const all = await listMensagens();
+    const estado = String(req.query.estado || '');
+    res.render('gestao/mensagens', {
+      admin: req.admin, items: all.filter((m) => !estado || m.estado === estado), total: all.length,
+      novas: all.filter((m) => m.estado === 'novo').length, filters: { estado }, ESTADOS: MSG_ESTADOS, fmtDateTime, saved: req.query.ok,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/mensagens/:id', requireAdmin, async (req, res, next) => {
+  const estado = String(req.body.estado || '');
+  if (!MSG_ESTADOS.some(([k]) => k === estado)) return res.status(400).send('Estado inválido.');
+  try {
+    const ref = msgCol().doc(req.params.id);
+    if (!(await db.guarded(() => ref.get())).exists) return res.status(404).send('Mensagem não encontrada.');
+    await db.guarded(() => ref.update({ estado, nota: String(req.body.nota || '').trim().slice(0, 2000), atualizadoEm: new Date(), atualizadoPor: req.admin.email }));
+    res.redirect(303, `${backMsg(req, 'guardado')}#m-${req.params.id}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/mensagens/:id/apagar', requireAdmin, async (req, res, next) => {
+  try {
+    await db.guarded(() => msgCol().doc(req.params.id).delete());
+    console.log('[gestao] mensagem apagada por', req.admin.email);
+    res.redirect(303, backMsg(req, 'apagado'));
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = { router, signSession, readSession, leadsCsv, csvCell, missingConfig };

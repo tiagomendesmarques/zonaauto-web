@@ -51,12 +51,16 @@ SECRET_FLAGS=()
 if gcloud secrets describe zonaauto-blog-api-token >/dev/null 2>&1; then
   SECRET_FLAGS=(--update-secrets "BLOG_API_TOKEN=zonaauto-blog-api-token:latest")
 fi
+# Mantém a palavra-passe do email (criada por deploy/email-setup.sh)
+if gcloud secrets describe zonaauto-smtp-password >/dev/null 2>&1; then
+  SECRET_FLAGS+=(--update-secrets "SMTP_PASS=zonaauto-smtp-password:latest")
+fi
 ENV_FILE=$(mktemp)
 trap 'rm -f "$ENV_FILE"' EXIT
 [ -f env.yaml ] && cat env.yaml > "$ENV_FILE"
 printf '\nSNAPSHOT_BUCKET: "%s"\nSYNC_TOKEN: "%s"\n' "$BUCKET" "$SYNC_TOKEN" >> "$ENV_FILE"
-# Mantém o acesso à área de gestão (criado por deploy/gestao-setup.sh)
-for VAR in GOOGLE_CLIENT_ID ADMIN_EMAILS; do
+# Mantém o acesso à área de gestão e o email (deploy/gestao-setup.sh e deploy/email-setup.sh)
+for VAR in GOOGLE_CLIENT_ID ADMIN_EMAILS SMTP_HOST SMTP_PORT SMTP_USER MAIL_TO; do
   VAL=$(gcloud run services describe "$SERVICE" --region "$REGION" --format=json 2>/dev/null | python3 -c "
 import json, sys
 try:

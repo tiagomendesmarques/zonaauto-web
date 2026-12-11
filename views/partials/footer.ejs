@@ -6,7 +6,11 @@
       <h2 class="display">Marca já o teu test-drive.</h2>
     </div>
     <div class="band-actions">
+      <% if (typeof noWa !== 'undefined' && noWa) { %>
+      <a class="btn btn-light" data-email="rodape" href="mailto:<%= stand.email %>?subject=<%= encodeURIComponent('Marcar visita ao stand') %>"><svg><use href="#i-mail"/></svg>Marcar por email</a>
+      <% } else { %>
       <a class="btn btn-wa" data-wa="rodape" href="<%= waLink('Olá! Gostaria de marcar uma visita ao stand.') %>" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Marcar por WhatsApp</a>
+      <% } %>
       <%- phoneLink('btn btn-outline-light', true) %>
     </div>
   </div>
@@ -53,7 +57,7 @@
     </nav>
   </div>
 </footer>
-<a class="wa-float" data-wa="botao_flutuante" href="<%= waLink(typeof waText !== 'undefined' && waText ? waText : 'Olá! Vi o vosso site e gostaria de mais informações.') %>" target="_blank" rel="noopener" aria-label="Falar connosco por WhatsApp"><svg><use href="#i-wa"/></svg></a>
+<% if (!(typeof noWa !== 'undefined' && noWa)) { %><a class="wa-float" data-wa="botao_flutuante" href="<%= waLink(typeof waText !== 'undefined' && waText ? waText : 'Olá! Vi o vosso site e gostaria de mais informações.') %>" target="_blank" rel="noopener" aria-label="Falar connosco por WhatsApp"><svg><use href="#i-wa"/></svg></a><% } %>
 <script src="/static/js/app.js?v=<%= assetVersion %>" defer></script>
 <% (typeof extraJs !== 'undefined' ? extraJs : []).forEach((f) => { %><script src="/static/js/<%= f %>?v=<%= assetVersion %>" defer></script>
 <% }) %>

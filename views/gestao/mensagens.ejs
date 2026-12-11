@@ -1,0 +1,53 @@
+<%- include('_head', { pageTitle: 'Mensagens' }) %>
+<%- include('_top', { tab: 'mensagens' }) %>
+<main class="g-wrap g-main">
+  <div class="g-head">
+    <div>
+      <p class="eyebrow">Formulário de contactos</p>
+      <h1 class="display">Mensagens</h1>
+    </div>
+  </div>
+
+  <% if (saved === 'guardado') { %><p class="g-ok" role="status">Guardado.</p><% } %>
+  <% if (saved === 'apagado') { %><p class="g-ok" role="status">Mensagem apagada.</p><% } %>
+
+  <div class="g-stats g-stats-2">
+    <a href="/gestao/mensagens/" class="<%= !filters.estado ? 'on' : '' %>"><b class="num"><%= total %></b><span>Todas</span></a>
+    <a href="/gestao/mensagens/?estado=novo" class="<%= filters.estado === 'novo' ? 'on' : '' %>"><b class="num"><%= novas %></b><span>Por tratar</span></a>
+  </div>
+
+  <% if (!items.length) { %>
+    <p class="g-empty"><%= total ? 'Nenhuma mensagem com este filtro.' : 'Ainda não há mensagens. Aparecem aqui quando alguém usar o formulário em /contactos/.' %></p>
+  <% } %>
+
+  <div class="g-list">
+  <% items.forEach((m) => { %>
+    <article class="g-lead" id="m-<%= m.id %>">
+      <div class="g-lead-head">
+        <div>
+          <h2><%= m.nome %></h2>
+          <p class="g-muted"><%= fmtDateTime(m.criadoEm) %></p>
+        </div>
+        <span class="g-badge <%= m.estado === 'novo' ? 'r-warn' : 'r-ok' %>"><%= (ESTADOS.find(([k]) => k === m.estado) || [, m.estado])[1] %></span>
+      </div>
+      <div class="g-contact">
+        <% if (m.telemovel) { %><a href="tel:<%= m.telemovel.replace(/[^\d+]/g, '') %>"><svg><use href="#i-phone"/></svg><%= m.telemovel %></a><% } %>
+        <% if (m.email) { %><a href="mailto:<%= m.email %>?subject=<%= encodeURIComponent('Re: o teu contacto no site da Zona Auto') %>"><svg><use href="#i-mail"/></svg><%= m.email %></a><% } %>
+      </div>
+      <p class="g-message"><%= m.mensagem %></p>
+      <form class="g-edit" method="post" action="/gestao/mensagens/<%= m.id %>">
+        <label><span>Estado</span>
+          <select name="estado"><% ESTADOS.forEach(([k, v]) => { %><option value="<%= k %>" <%= m.estado === k ? 'selected' : '' %>><%= v %></option><% }) %></select>
+        </label>
+        <label class="g-note"><span>Nota</span><input name="nota" value="<%= m.nota || '' %>" maxlength="2000" placeholder="Ex.: respondido por email a 12/12"></label>
+        <button class="btn btn-primary" type="submit">Guardar</button>
+      </form>
+      <form method="post" action="/gestao/mensagens/<%= m.id %>/apagar" class="g-delete" onsubmit="return confirm('Apagar esta mensagem de vez? Não dá para desfazer.')">
+        <button type="submit">Apagar mensagem</button>
+      </form>
+    </article>
+  <% }) %>
+  </div>
+</main>
+</body>
+</html>

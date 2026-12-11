@@ -31,7 +31,8 @@ Standvirtual ──(a cada 30 min)──▶ Cloud Run (Node.js) ──▶ zonaau
 | `/` | Destaque, pesquisa rápida, stock, como funciona, serviços, importação, perguntas frequentes |
 | `/stock/` | Todas as viaturas, com filtros (marca, modelo, combustível, caixa, segmento, preço, ano, km) e ordenação |
 | `/stock/<marca-modelo-ano-ref>/` | Galeria, preço, características agrupadas, equipamento, descrição, WhatsApp e telefone |
-| `/importacao/`, `/contactos/` | Formulários que abrem o WhatsApp do stand com o pedido já escrito |
+| `/contactos/` | Formulário que envia a mensagem por email ao stand e a guarda na área de gestão (sem WhatsApp) |
+| `/importacao/` | Formulário que abre o WhatsApp do stand com o pedido já escrito |
 | `/apoio-eletrico-simulador-2027/` | Simulador do apoio de 2027 para famílias carenciadas comprarem carro elétrico (o contacto fica gravado antes de se ver o resultado) |
 | `/politica-de-privacidade/`, `/termos-e-condicoes-de-utilizacao/` | Textos legais do site anterior |
 | `/foto/<id>/<tamanho>.jpg` | Fotos do Standvirtual servidas pelo próprio site, com cache |
@@ -103,9 +104,19 @@ Os contactos ficam no Firestore, na coleção `leads` (consola do GCP → Firest
 o resultado recalculado no servidor e o texto e a data do consentimento. Máximo de 10 contactos por hora
 por IP e 500 no total; um campo escondido apanha bots.
 
+## Email
+
+O formulário de contactos e o simulador do apoio elétrico comunicam por email, sem WhatsApp:
+- **Contactos:** cada mensagem é enviada para `geral@zonaauto.pt` (com "Responder" para a pessoa) e fica
+  guardada no Firestore (coleção `mensagens`), visível em `/gestao/mensagens/`.
+- **Simulador:** cada simulação envia um aviso ao stand e um resumo à pessoa.
+- Envio pelo SMTP do domínio (`smtp-pt.securemail.pro`, porta 465). A palavra-passe fica no Secret Manager
+  (`zonaauto-smtp-password`); ligar uma vez com `PROJECT_ID=… ./deploy/email-setup.sh`.
+- Se o email falhar ou ainda não estiver ligado, nada se perde: fica tudo na área de gestão.
+
 ## Área de gestão (escondida)
 
-`/gestao/`: lista dos contactos do simulador, com filtros, estado (novo, contactado, interessado, sem
+`/gestao/`: lista das simulações (e, em `/gestao/mensagens/`, das mensagens do formulário de contactos), com filtros, estado (novo, contactado, interessado, sem
 interesse), nota, botão para apagar e exportação para Excel (CSV). Não há ligações para lá, não entra
 no sitemap e as páginas pedem para não ser indexadas. Entra-se com a conta Google; só os emails de
 `ADMIN_EMAILS` têm acesso, e a sessão dura 12 horas.
