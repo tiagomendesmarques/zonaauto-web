@@ -67,3 +67,12 @@
 .g-stats.g-stats-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
 @media (max-width: 760px) { .g-stats.g-stats-2 a:first-child { grid-column: auto; } }
 .g-message { margin: 0; padding: 14px 16px; border-radius: var(--r); background: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.55; }
+
+/* ligar/desligar os emails das simulações */
+.g-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 16px; padding: 14px 18px; border-radius: var(--r); background: var(--card); border: 1.5px solid var(--line); }
+.g-toggle > div { display: grid; gap: 2px; min-width: 0; }
+.g-toggle strong { font-size: 15px; }
+.g-switch { flex: none; position: relative; width: 52px; height: 30px; border: 0; border-radius: 999px; background: #cfcadd; cursor: pointer; transition: background .18s; }
+.g-switch span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .18s; }
+.g-switch[aria-checked="true"] { background: var(--violet); }
+.g-switch[aria-checked="true"] span { left: 25px; }

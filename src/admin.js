@@ -11,6 +11,7 @@ const express = require('express');
 const { OAuth2Client } = require('google-auth-library');
 const config = require('./config');
 const db = require('./blog/db');
+const definicoes = require('./definicoes');
 
 const COOKIE = 'za_gestao';
 const SESSION_HOURS = 12;
@@ -134,7 +135,7 @@ const loginPage = (res, status, error) => res.status(status).render('gestao/entr
 router.get('/', async (req, res, next) => {
   if (!req.admin) return loginPage(res, 200, null);
   try {
-    const all = await listLeads();
+    const [all, defs] = await Promise.all([listLeads(), definicoes.get()]);
     const { resultado = '', estado = '', q = '' } = req.query;
     const term = String(q).trim().toLowerCase();
     const leads = all.filter((l) => (!resultado || l.resultado === resultado) && (!estado || l.estado === estado)
@@ -143,7 +144,7 @@ router.get('/', async (req, res, next) => {
     res.render('gestao/leads', {
       admin: req.admin, leads, total: all.length, filters: { resultado, estado, q: term },
       counts: { novo: count((l) => l.estado === 'novo'), ok: count((l) => l.resultado === 'ok'), warn: count((l) => l.resultado === 'warn'), no: count((l) => l.resultado === 'no') },
-      ESTADOS, RESULTADOS, LABELS, fmtDateTime, saved: req.query.ok,
+      ESTADOS, RESULTADOS, LABELS, fmtDateTime, saved: req.query.ok, defs,
     });
   } catch (err) {
     next(err);
@@ -215,6 +216,16 @@ router.post('/contactos/:id/apagar', requireAdmin, async (req, res, next) => {
     await db.guarded(() => leadsCol().doc(req.params.id).delete());
     console.log('[gestao] contacto apagado por', req.admin.email);
     res.redirect(303, back(req, 'apagado'));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Ligar/desligar o email ao stand por cada simulação
+router.post('/definicoes', requireAdmin, async (req, res, next) => {
+  try {
+    await definicoes.set({ emailSimulacoes: req.body.emailSimulacoes === '1' }, req.admin.email);
+    res.redirect(303, '/gestao/?ok=definicoes');
   } catch (err) {
     next(err);
   }

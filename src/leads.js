@@ -6,6 +6,7 @@ const { z } = require('zod');
 const config = require('./config');
 const db = require('./blog/db');
 const mail = require('./mail');
+const definicoes = require('./definicoes');
 const { verdict, simulate, RULES } = require('../public/js/apoio-eletrico-regras');
 
 const ORIGEM = 'simulador-apoio-eletrico';
@@ -78,8 +79,10 @@ const casa = (l) => `${l.pessoas14mais} com 14+ anos, ${l.criancas} ${l.criancas
 async function notifyLead(lead, { timeoutMs = 8000 } = {}) {
   if (!mail.configured()) return { stand: false, pessoa: false };
   const ex = simulate(20000, lead.abate === 'sim');
+  // O aviso ao stand só segue se estiver ligado na área de gestão (por omissão está desligado)
+  const avisarStand = (await definicoes.get()).emailSimulacoes;
   const jobs = [
-    mail.send({
+    !avisarStand ? Promise.resolve('desligado') : mail.send({
       subject: `Nova simulação do apoio elétrico: ${lead.nome} (${RESULTADO[lead.resultado]})`,
       replyTo: lead.email,
       title: 'Nova simulação do apoio para carro elétrico',
@@ -115,7 +118,7 @@ async function notifyLead(lead, { timeoutMs = 8000 } = {}) {
     return { stand: false, pessoa: false };
   }
   settled.forEach((r, i) => { if (r.status === 'rejected') console.error(`[leads] email ${i ? 'para a pessoa' : 'para o stand'} falhou:`, r.reason?.message); });
-  return { stand: settled[0].status === 'fulfilled', pessoa: settled[1].status === 'fulfilled' };
+  return { stand: !avisarStand ? 'desligado' : settled[0].status === 'fulfilled', pessoa: settled[1].status === 'fulfilled' };
 }
 
 const ipKey = (ip) => crypto.createHash('sha256').update(String(ip || '')).digest('hex').slice(0, 16);

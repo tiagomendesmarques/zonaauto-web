@@ -9,6 +9,16 @@
     <a class="btn btn-ghost" href="/gestao/contactos.csv">Descarregar Excel (CSV)</a>
   </div>
 
+<% if (saved === 'definicoes') { %><p class="g-ok" role="status"><%= defs.emailSimulacoes ? 'Ligado: vais receber um email por cada simulação.' : 'Desligado: deixas de receber emails das simulações.' %></p><% } %>
+  <form class="g-toggle" method="post" action="/gestao/definicoes">
+    <div>
+      <strong>Receber um email por cada simulação</strong>
+      <span class="g-muted"><%= defs.emailSimulacoes ? 'Ligado: cada simulação chega também a geral@zonaauto.pt.' : 'Desligado: as simulações ficam só aqui. A pessoa continua a receber o resumo dela.' %></span>
+    </div>
+    <input type="hidden" name="emailSimulacoes" value="<%= defs.emailSimulacoes ? '0' : '1' %>">
+    <button type="submit" class="g-switch" role="switch" aria-checked="<%= defs.emailSimulacoes ? 'true' : 'false' %>" aria-label="Receber um email por cada simulação"><span></span></button>
+  </form>
+
   <% if (saved === 'guardado') { %><p class="g-ok" role="status">Guardado.</p><% } %>
   <% if (saved === 'apagado') { %><p class="g-ok" role="status">Contacto apagado.</p><% } %>
 
